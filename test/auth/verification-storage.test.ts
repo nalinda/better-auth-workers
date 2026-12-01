@@ -67,7 +67,9 @@ describe('verification values in the primary database', () => {
 
     await auth.handler(postJSON(`${API}/phone-number/send-otp`, { phoneNumber: PHONE }));
 
-    expect(db.query('select identifier from verification').all()).toEqual([{ identifier: PHONE }]);
+    expect(db.query('select identifier from verification').all()).toEqual([
+      { identifier: `phone-number-otp-${PHONE}` },
+    ]);
     expect(kv.store.keys().some((key) => key.startsWith('verification:'))).toBe(false);
   });
 

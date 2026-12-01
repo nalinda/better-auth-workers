@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-01
+
+### Fixed
+
+- `phone.awaitDelivery`: with Better Auth 1.7.27 or later, a failed delivery left the undelivered code in place, and it still verified. Better Auth now stores a phone code under `phone-number-otp-<number>` rather than the bare number, and the cleanup looked only for the bare number. It now looks for both, so it works on either side of that change.
+
+### Changed
+
+- The development install pins Better Auth to `^1.7.27`, so the test suite runs against the current storage format.
+
 ## [0.4.0] - 2026-09-23
 
 ### Added

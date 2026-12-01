@@ -75,6 +75,17 @@ function logRedacted(error: unknown, code: string): void {
   console.error(redactSecrets(loggable, [code]));
 }
 
+// Better Auth 1.7.27 keys a phone code on `phone-number-otp-<number>`; earlier
+// releases keyed it on the bare number. `findVerificationValue` resolves the
+// identifier as stored (hashed, if `storeIdentifier` says so).
+async function findStoredCode(ctx: NonNullable<SendOTPContext>, phoneNumber: string) {
+  for (const identifier of [`phone-number-otp-${phoneNumber}`, phoneNumber]) {
+    const stored = await ctx.context.internalAdapter.findVerificationValue(identifier);
+    if (stored) return { identifier, stored };
+  }
+  return null;
+}
+
 // `awaitDelivery`: the response waits for `sendOTP`, and a failure becomes
 // the response. Better Auth stored the code as a new verification row before
 // `sendOTP` ran; it was never delivered, so that row is deleted rather than
@@ -91,13 +102,13 @@ function logRedacted(error: unknown, code: string): void {
 // anything else is, with the code redacted.
 async function deleteUndeliveredCode(ctx: SendOTPContext, data: SendOTPData): Promise<void> {
   if (!ctx) return;
-  const { internalAdapter, adapter, options } = ctx.context;
-  // Resolves the identifier as stored (hashed, if `storeIdentifier` says so).
-  const stored = await internalAdapter.findVerificationValue(data.phoneNumber);
-  if (!stored) return;
+  const { adapter, options } = ctx.context;
+  const found = await findStoredCode(ctx, data.phoneNumber);
+  if (!found) return;
+  const { identifier, stored } = found;
   if (options.verification?.storeInDatabase === false) {
     if (stored.value.startsWith(`${data.code}:`)) {
-      await internalAdapter.deleteVerificationByIdentifier(data.phoneNumber);
+      await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier);
     }
     return;
   }
